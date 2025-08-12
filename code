@@ -1,0 +1,248 @@
+#include <Servo.h> 
+#include <AFMotor.h> 
+#define Echo A4 
+#define Trig A5 
+#define motor 10 
+#define Speed 170 
+#define spoint 103 
+char value; 
+int distance; 
+int Left; 
+int Right; 
+int L = 0; 
+int R = 0; 
+int L1 = 0; 
+int R1 = 0; 
+Servo servo; 
+AF_DCMotor M1(1); 
+AF_DCMotor M2(2); 
+AF_DCMotor M3(3); 
+AF_DCMotor M4(4);
+char mode = 'A'; // Default mode: Autonomous (A) 
+unsigned long lastCommandTime = 0; 
+const unsigned long commandTimeout = 5000; // Timeout for switching back 
+to Autonomous Mode after inactivity 
+void setup() { 
+Serial.begin(9600); 
+pinMode(Trig, OUTPUT); 
+pinMode(Echo, INPUT); 
+servo.attach(motor); 
+M1.setSpeed(Speed); 
+M2.setSpeed(Speed); 
+M3.setSpeed(Speed); 
+M4.setSpeed(Speed); 
+} 
+void loop() { 
+// Continuously check for Bluetooth or voice commands 
+if (Serial.available() > 0) { 
+value = Serial.read(); 
+lastCommandTime = millis(); // Update time when a new command is 
+received 
+processCommand(value);
+Serial.flush(); 
+// Automatically switch to Autonomous mode if no command has been 
+received for a while 
+if (millis() - lastCommandTime > commandTimeout) { 
+mode = 'A'; // Switch back to Autonomous mode after timeout 
+} 
+// Execute actions based on the current mode 
+Serial.println(value); 
+if (value == 'A') 
+{ 
+Obstacle(); 
+} else if (value == 'U') 
+{ 
+Bluetoothcontrol(); 
+} else if (value == 'V') 
+{ 
+} 
+voicecontrol(); 
+else if (value == 'F') { 
+forward(); 
+} else if (value == 'B') { 
+backward(); 
+} else if (value == 'L') {
+left(); 
+} else if (value == 'R') { 
+right(); 
+} else if (value == 'S') { 
+Stop(); 
+} 
+else if (value == '^') { 
+forward(); 
+} else if (value == '-') { 
+backward(); 
+} else if (value == '<') { 
+left();       
+} else if (value == '>') { 
+right(); 
+} else if (value == '*') { 
+Stop(); 
+} 
+} 
+} 
+void processCommand(char cmd) { 
+Serial.println("Processing Command"); 
+if (cmd == 'A') { 
+mode = 'A'; // Switch to Autonomous mode } else if (cmd == 'B') { 
+mode = 'B'; // Switch to Bluetooth Control mode 
+} else if (cmd == 'V') { 
+mode = 'V'; // Switch to Voice Control mode 
+} 
+} 
+void Bluetoothcontrol() { 
+Serial.println("Entered Bluetooth Mode"); 
+//delay(3000); 
+if (Serial.available() > 0) { 
+value = Serial.read(); 
+lastCommandTime = millis(); // Update time when a new command is 
+received 
+} 
+Serial.println(value); 
+if (value == 'f') { 
+forward(); 
+} else if (value == 'b') { 
+backward(); 
+} else if (value == 'l') { 
+left(); 
+} else if (value == 'r') { 
+right();} else if (value == 's') { 
+Stop(); 
+} 
+Serial.flush(); 
+} 
+void Obstacle() { 
+Serial.print("Obstacle Detection"); 
+distance = ultrasonic(); 
+if (distance <= 12) { 
+Stop(); 
+backward(); 
+delay(1000); 
+Stop(); 
+L = leftsee(); 
+servo.write(spoint); 
+delay(800); 
+R = rightsee(); 
+servo.write(spoint); 
+if (L < R) { 
+right(); 
+delay(500); 
+Stop(); 
+delay(200);} else if (L > R) { 
+left(); 
+delay(500); 
+Stop(); 
+delay(200); 
+} 
+} else { 
+forward(); 
+} 
+} 
+void voicecontrol() { 
+Serial.print("Entered Voice Mode"); 
+if (mode == '^') { 
+forward(); 
+} else if (mode == '-') { 
+backward(); 
+} else if (mode == '<') { 
+L = leftsee(); 
+servo.write(spoint); 
+if (L >= 10 ) { 
+left(); 
+delay(500); 
+Stop();} else if (L < 10) { 
+Stop(); 
+} 
+} else if (mode == '>') { 
+R = rightsee(); 
+servo.write(spoint); 
+if (R >= 10 ) { 
+right(); 
+delay(500); 
+Stop(); 
+} else if (R < 10) { 
+Stop(); 
+} 
+} else if (mode == '*') { 
+Stop(); 
+} 
+} 
+// Ultrasonic sensor distance reading function 
+int ultrasonic() { 
+digitalWrite(Trig, LOW); 
+delayMicroseconds(4); 
+digitalWrite(Trig, HIGH); 
+delayMicroseconds(10);
+digitalWrite(Trig, LOW); 
+long t = pulseIn(Echo, HIGH); 
+Serial.println(t); 
+long cm = t / 29 / 2; //time convert distance 
+Serial.println(cm); 
+return cm; 
+} 
+void forward() { 
+Serial.print("Forward"); 
+M1.run(FORWARD); 
+M2.run(FORWARD); 
+M3.run(FORWARD); 
+M4.run(FORWARD); 
+} 
+void backward() { 
+Serial.print("Backward"); 
+M1.run(BACKWARD); 
+M2.run(BACKWARD); 
+M3.run(BACKWARD); 
+M4.run(BACKWARD); 
+}void right() { 
+Serial.print("Right"); 
+M1.run(RELEASE); 
+M2.run(RELEASE); 
+M3.run(FORWARD); 
+M4.run(FORWARD); 
+} 
+void left() { 
+Serial.print("Left"); 
+M1.run(FORWARD); 
+M2.run(FORWARD); 
+M3.run(RELEASE); 
+M4.run(RELEASE); 
+} 
+void Stop() { 
+Serial.print("Stop"); 
+M1.run(RELEASE); 
+M2.run(RELEASE); 
+M3.run(RELEASE); 
+M4.run(RELEASE); 
+}void right() { 
+Serial.print("Right"); 
+M1.run(RELEASE); 
+M2.run(RELEASE); 
+M3.run(FORWARD); 
+M4.run(FORWARD); 
+} 
+void left() { 
+Serial.print("Left"); 
+M1.run(FORWARD); 
+M2.run(FORWARD); 
+M3.run(RELEASE); 
+M4.run(RELEASE); 
+} 
+void Stop() { 
+Serial.print("Stop"); 
+M1.run(RELEASE); 
+M2.run(RELEASE); 
+M3.run(RELEASE); 
+M4.run(RELEASE); 
+}
+int rightsee() { 
+servo.write(20); 
+delay(800); 
+Left = ultrasonic(); 
+return Left; 
+} 
+int leftsee() { 
+servo.write(180); 
+delay(800); 
+Right = ultrasonic(); 
+return Right; 
+}
